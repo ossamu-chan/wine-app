@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Wine Cellar - 秘密のワイン記録</title>
+    <style>
+        /* 落ち着いた高級感のあるボルドー＆ダークモード風デザイン */
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #fcfaf7;
+            color: #332222;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(80, 20, 30, 0.08);
+            border-top: 5px solid #581825; /* ワインレッドのアクセント */
+        }
+        h1 {
+            text-align: center;
+            color: #581825;
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+            color: #554444;
+            font-size: 14px;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #dddca7;
+            border-radius: 6px;
+            background-color: #fffdfb;
+            font-size: 15px;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #581825;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #581825;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #7a2233;
+        }
+        hr {
+            margin: 40px 0 20px 0;
+            border: 0;
+            border-top: 1px dashed #dddca7;
+        }
+        .wine-list-title {
+            color: #581825;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+        .wine-card {
+            background: #fffdfb;
+            border: 1px solid #eedec7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .wine-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f5ebd5;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+        }
+        .wine-name {
+            font-weight: bold;
+            font-size: 16px;
+            color: #581825;
+        }
+        .wine-vintage {
+            color: #776666;
+            font-size: 13px;
+            background: #f5ebd5;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .wine-rating {
+            color: #d4af37; /* ゴールド */
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+        .wine-memo {
+            font-size: 14px;
+            color: #443333;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🍷 My Wine Cellar</h1>
+    
+    <!-- 入力フォーム -->
+    <form id="wineForm">
+        <div class="form-group">
+            <label for="wineName">ワイン名 / キュヴェ名</label>
+            <input type="text" id="wineName" placeholder="例: Georges Mugneret-Gibourg Nuits-Saint-Georges" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="wineVintage">ヴィンテージ (年代)</label>
+            <input type="number" id="wineVintage" placeholder="例: 2023" min="1900" max="2100">
+        </div>
+        
+        <div class="form-group">
+            <label for="wineRating">評価</label>
+            <select id="wineRating">
+                <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐ (感動的・至高)</option>
+                <option value="⭐⭐⭐⭐">⭐⭐⭐⭐ (非常に美味しい)</option>
+                <option value="⭐⭐⭐" selected>⭐⭐⭐ (美味しい・普段飲み)</option>
+                <option value="⭐⭐">⭐⭐ (好みの味ではない)</option>
+                <option value="⭐">⭐ (リピートなし)</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="wineMemo">テイスティングノート / メモ</label>
+            <textarea id="wineMemo" rows="4" placeholder="香り、味わい、料理とのペアリングなど..."></textarea>
+        </div>
+        
+        <button type="submit">セラーに記録する</button>
+    </form>
+
+    <hr>
+
+    <!-- 記録されたワインのリスト -->
+    <div class="wine-list-title">📋 記録されたワイン一覧</div>
+    <div id="wineList">
+        <!-- ここにJavaScriptでワインが追加されていきます -->
+    </div>
+</div>
+
+<script>
+    // アプリを動かすJavascript
+    const wineForm = document.getElementById('wineForm');
+    const wineList = document.getElementById('wineList');
+
+    // ページを読み込んだ時に、過去に保存したワインがあれば表示する
+    let savedWines = JSON.parse(localStorage.getItem('myWines')) || [];
+    
+    function displayWines() {
+        wineList.innerHTML = '';
+        if (savedWines.length === 0) {
+            wineList.innerHTML = '<p style="color: #998888; text-align: center; font-size: 14px;">まだ記録がありません。上のフォームから登録してください。</p>';
+            return;
+        }
+        
+        savedWines.forEach(wine => {
+            const card = document.createElement('div');
+            card.className = 'wine-card';
+            card.innerHTML = `
+                <div class="wine-header">
+                    <span class="wine-name">${wine.name}</span>
+                    <span class="wine-vintage">${wine.vintage ? wine.vintage + '年' : 'NV'}</span>
+                </div>
+                <div class="wine-rating">${wine.rating}</div>
+                <div class="wine-memo">${wine.memo ? wine.memo : '（メモなし）'}</div>
+            `;
+            wineList.appendChild(card);
+        });
+    }
+
+    // フォームが送信されたときの処理
+    wineForm.addEventListener('submit', function(e) {
+        e.preventDefault(); // 画面の勝手なリロードを防ぐ
+        
+        const name = document.getElementById('wineName').value;
+        const vintage = document.getElementById('wineVintage').value;
+        const rating = document.getElementById('wineRating').value;
+        const memo = document.getElementById('wineMemo').value;
+        
+        const newWine = { name, vintage, rating, memo };
+        
+        // 配列の先頭に追加して、ブラウザの鍵付き保存庫(LocalStorage)に保存
+        savedWines.unshift(newWine);
+        localStorage.setItem('myWines', JSON.stringify(savedWines));
+        
+        // 画面を更新してフォームを空にする
+        displayWines();
+        wineForm.reset();
+    });
+
+    // 初期表示
+    displayWines();
+</script>
+
+</body>
+</html>
