@@ -6,13 +6,17 @@
     <title>My Wine Cellar - 秘密のワイン記録</title>
     <style>
         :root {
-            --wine-red: #581825;
-            --wine-red-dark: #7a2233;
-            --wine-cream: #fffdfb;
-            --wine-border: #eedec7;
-            --wine-soft: #f5ebd5;
-            --wine-text: #332222;
-            --wine-muted: #776666;
+            --wine-red: #7b1f2c;
+            --wine-red-dark: #4d1321;
+            --wine-white: #a9772f;
+            --wine-white-dark: #7d5a1f;
+            --wine-rose: #b34d69;
+            --wine-sparkling: #8a5d2b;
+            --wine-cream: #fffdf9;
+            --wine-border: #e8d8c2;
+            --wine-soft: #f4ebdf;
+            --wine-text: #2f2020;
+            --wine-muted: #7a6b64;
         }
 
         * {
@@ -20,53 +24,58 @@
         }
 
         body {
-            font-family: 'Helvetica Neue', Arial, sans-serif;
-            background: linear-gradient(135deg, #fcfaf7 0%, #f7efe7 100%);
-            color: var(--wine-text);
+            font-family: 'Helvetica Neue', 'Hiragino Sans', 'Yu Gothic', sans-serif;
             margin: 0;
             padding: 24px;
+            color: var(--wine-text);
+            background:
+                radial-gradient(circle at top left, rgba(123, 31, 44, 0.08), transparent 24%),
+                linear-gradient(135deg, #fcf7f2 0%, #f3e8dc 100%);
         }
 
         .container {
-            max-width: 760px;
+            max-width: 900px;
             margin: 0 auto;
-            background: white;
-            padding: 30px;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(80, 20, 30, 0.12);
-            border-top: 6px solid var(--wine-red);
+            padding: 32px;
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: 0 20px 45px rgba(49, 20, 24, 0.12);
+            border: 1px solid rgba(123, 31, 44, 0.08);
         }
 
         .page-header {
-            margin-bottom: 24px;
+            margin-bottom: 22px;
         }
 
         .eyebrow {
+            margin: 0 0 8px;
             color: var(--wine-red);
             font-size: 12px;
             font-weight: 700;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.16em;
             text-transform: uppercase;
-            margin: 0 0 6px;
         }
 
         h1 {
             margin: 0 0 8px;
             color: var(--wine-red);
-            font-size: 28px;
+            font-size: 30px;
+            letter-spacing: 0.02em;
         }
 
         .subtitle {
             margin: 0;
             color: var(--wine-muted);
-            line-height: 1.6;
+            line-height: 1.7;
+            font-size: 15px;
         }
 
         .wine-form {
-            background: linear-gradient(180deg, #fffdfb 0%, #fcf6ea 100%);
+            padding: 22px;
+            border-radius: 18px;
             border: 1px solid var(--wine-border);
-            border-radius: 12px;
-            padding: 20px;
+            background: linear-gradient(180deg, #fffdfa 0%, #f8efe2 100%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
         }
 
         .form-grid {
@@ -81,150 +90,258 @@
 
         label {
             display: block;
-            margin-bottom: 6px;
+            margin-bottom: 7px;
             font-weight: 700;
-            color: #554444;
+            color: #59403d;
             font-size: 14px;
         }
 
         input, select, textarea {
             width: 100%;
             padding: 11px 12px;
-            box-sizing: border-box;
-            border: 1px solid #dddca7;
-            border-radius: 8px;
+            border: 1px solid #e0d4c2;
+            border-radius: 10px;
             background-color: var(--wine-cream);
             font-size: 15px;
+            color: var(--wine-text);
         }
 
         input:focus, select:focus, textarea:focus {
             outline: none;
             border-color: var(--wine-red);
-            box-shadow: 0 0 0 3px rgba(88, 24, 37, 0.12);
+            box-shadow: 0 0 0 3px rgba(123, 31, 44, 0.12);
         }
 
         textarea {
-            min-height: 100px;
+            min-height: 104px;
             resize: vertical;
         }
 
         .form-actions {
             display: flex;
             gap: 12px;
-            margin-top: 6px;
+            margin-top: 8px;
         }
 
         button {
             border: none;
-            border-radius: 8px;
+            border-radius: 10px;
             padding: 12px 16px;
             font-size: 15px;
             font-weight: 700;
             cursor: pointer;
-            transition: transform 0.15s ease, background 0.2s ease;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
         }
 
         button:hover {
             transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(0,0,0,0.08);
         }
 
         .btn-primary {
             flex: 1;
-            background-color: var(--wine-red);
             color: white;
+            background: linear-gradient(135deg, var(--wine-red) 0%, #a12538 100%);
         }
 
         .btn-primary:hover {
-            background-color: var(--wine-red-dark);
+            background: linear-gradient(135deg, var(--wine-red-dark) 0%, #6e1625 100%);
         }
 
         .btn-secondary {
-            background-color: #f0e5d8;
-            color: var(--wine-text);
-        }
-
-        .btn-secondary:hover {
-            background-color: #e8d8c5;
+            background: #efe1cc;
+            color: #4f342c;
         }
 
         .hidden {
             display: none;
         }
 
-        hr {
-            margin: 30px 0 20px;
-            border: 0;
-            border-top: 1px dashed #dddca7;
-        }
-
-        .wine-list-title {
-            color: var(--wine-red);
-            font-size: 18px;
-            font-weight: 700;
+        .list-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
             margin-bottom: 14px;
         }
 
+        .list-title {
+            color: var(--wine-red);
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .toolbar-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .toolbar-controls input, .toolbar-controls select {
+            min-width: 180px;
+        }
+
+        .result-count {
+            color: var(--wine-muted);
+            font-size: 13px;
+        }
+
+        .wine-list {
+            display: grid;
+            gap: 12px;
+        }
+
         .wine-card {
-            background: var(--wine-cream);
-            border: 1px solid var(--wine-border);
+            position: relative;
             padding: 16px;
-            border-radius: 10px;
-            margin-bottom: 12px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            border: 1px solid var(--wine-border);
+            box-shadow: 0 8px 20px rgba(66, 35, 29, 0.05);
+            overflow: hidden;
+        }
+
+        .wine-card::before {
+            content: '';
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 4px;
+            background: linear-gradient(90deg, rgba(123,31,44,0.95), rgba(123,31,44,0.15));
+        }
+
+        .wine-card-red {
+            background: linear-gradient(135deg, #fff8f4 0%, #f5e0d7 100%);
+        }
+
+        .wine-card-white {
+            background: linear-gradient(135deg, #fffef9 0%, #f7ebd3 100%);
+        }
+
+        .wine-card-rose {
+            background: linear-gradient(135deg, #fff6f8 0%, #f7e2e8 100%);
+        }
+
+        .wine-card-sparkling {
+            background: linear-gradient(135deg, #fffdf8 0%, #f3ebd1 100%);
+        }
+
+        .wine-card-red .wine-type-badge {
+            background: rgba(123,31,44,0.16);
+            color: var(--wine-red);
+        }
+
+        .wine-card-white .wine-type-badge {
+            background: rgba(169,119,47,0.16);
+            color: var(--wine-white);
+        }
+
+        .wine-card-rose .wine-type-badge {
+            background: rgba(179,77,105,0.16);
+            color: var(--wine-rose);
+        }
+
+        .wine-card-sparkling .wine-type-badge {
+            background: rgba(138,93,43,0.16);
+            color: var(--wine-sparkling);
         }
 
         .wine-card-header {
             display: flex;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 8px;
+            align-items: flex-start;
+            margin-bottom: 10px;
         }
 
         .wine-name {
+            font-size: 17px;
             font-weight: 700;
-            font-size: 16px;
             color: var(--wine-red);
-            margin-bottom: 6px;
+            margin-bottom: 8px;
         }
 
         .wine-meta {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
+            gap: 8px;
+            margin-bottom: 8px;
         }
 
-        .pill {
-            display: inline-block;
-            font-size: 12px;
-            color: #5b403d;
-            background: var(--wine-soft);
-            padding: 3px 8px;
+        .pill, .wine-type-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 8px;
             border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(123,31,44,0.1);
+            color: var(--wine-red);
         }
 
         .wine-rating {
-            color: #d4af37;
+            color: #c99d20;
             font-weight: 700;
             white-space: nowrap;
+            font-size: 15px;
         }
 
-        .wine-memo {
+        .wine-body {
+            display: grid;
+            gap: 10px;
+        }
+
+        .wine-image {
+            width: 100%;
+            aspect-ratio: 3 / 4;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(123,31,44,0.08);
+            background: linear-gradient(135deg, #f9efe4 0%, #efe0c8 100%);
+        }
+
+        .wine-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+
+        .wine-image-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--wine-muted);
             font-size: 14px;
-            color: #443333;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .wine-memo, .wine-pairing {
+            font-size: 14px;
             line-height: 1.6;
+            color: #463633;
             white-space: pre-wrap;
-            margin-bottom: 10px;
+        }
+
+        .wine-pairing {
+            padding-top: 2px;
+            color: #6e554d;
         }
 
         .card-actions {
             display: flex;
+            flex-wrap: wrap;
             gap: 8px;
+            margin-top: 10px;
         }
 
-        .btn-edit, .btn-delete {
+        .btn-edit, .btn-delete, .btn-remove-image {
             padding: 8px 10px;
             font-size: 13px;
-            border-radius: 6px;
+            border-radius: 8px;
         }
 
         .btn-edit {
@@ -237,17 +354,27 @@
             color: #7a2d2d;
         }
 
-        .empty-state {
-            text-align: center;
-            color: var(--wine-muted);
-            font-size: 14px;
-            padding: 20px 10px;
-            border: 1px dashed var(--wine-border);
-            border-radius: 10px;
-            background: #fcfaf7;
+        .btn-remove-image {
+            background: #f0ece6;
+            color: #5d4c43;
         }
 
-        @media (max-width: 640px) {
+        .empty-state {
+            padding: 24px 16px;
+            border: 1px dashed var(--wine-border);
+            border-radius: 14px;
+            text-align: center;
+            color: var(--wine-muted);
+            background: #fcf7f0;
+        }
+
+        hr {
+            margin: 30px 0 20px;
+            border: 0;
+            border-top: 1px solid rgba(123,31,44,0.12);
+        }
+
+        @media (max-width: 720px) {
             body {
                 padding: 14px;
             }
@@ -276,7 +403,7 @@
     <div class="page-header">
         <p class="eyebrow">My Wine Cellar</p>
         <h1>🍷 ワイン記録帳</h1>
-        <p class="subtitle">お気に入りのワインを、種類・産地・メモと一緒に記録しておけます。</p>
+        <p class="subtitle">お気に入りのワインを、タイプ・産地・メモと一緒に、上品に記録しておけます。</p>
     </div>
 
     <form id="wineForm" class="wine-form">
@@ -333,6 +460,18 @@
             </select>
         </div>
 
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="wineImageFile">写真を選択（任意）</label>
+                <input type="file" id="wineImageFile" accept="image/*">
+            </div>
+
+            <div class="form-group">
+                <label for="winePairing">料理ペアリング（任意）</label>
+                <input type="text" id="winePairing" placeholder="例: フォアグラとともに">
+            </div>
+        </div>
+
         <div class="form-group">
             <label for="wineMemo">テイスティングノート / メモ</label>
             <textarea id="wineMemo" rows="4" placeholder="香り、味わい、料理とのペアリングなど..."></textarea>
@@ -346,15 +485,29 @@
 
     <hr>
 
-    <div class="wine-list-title">📋 記録されたワイン一覧</div>
-    <div id="wineList"></div>
+    <div class="list-toolbar">
+        <div class="list-title">📋 記録されたワイン一覧</div>
+        <div class="toolbar-controls">
+            <input type="text" id="searchInput" placeholder="名前・地域・メモで検索">
+            <select id="sortSelect">
+                <option value="newest">新しい順</option>
+                <option value="oldest">古い順</option>
+            </select>
+        </div>
+    </div>
+    <div class="result-count" id="resultCount"></div>
+    <div id="wineList" class="wine-list"></div>
 </div>
 
 <script>
     const storageKey = 'myWines';
     const wineForm = document.getElementById('wineForm');
     const wineList = document.getElementById('wineList');
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+    const resultCount = document.getElementById('resultCount');
     const wineIdField = document.getElementById('wineId');
+    const wineImageFile = document.getElementById('wineImageFile');
     const submitButton = document.getElementById('submitButton');
     const cancelEditButton = document.getElementById('cancelEditButton');
 
@@ -371,6 +524,19 @@
             .replace(/'/g, '&#39;');
     }
 
+    function getTypeClass(type) {
+        switch (type) {
+            case '白':
+                return 'wine-card-white';
+            case 'ロゼ':
+                return 'wine-card-rose';
+            case '泡':
+                return 'wine-card-sparkling';
+            default:
+                return 'wine-card-red';
+        }
+    }
+
     function normalizeWine(wine, index) {
         return {
             id: wine.id || `wine-${index + 1}`,
@@ -379,8 +545,59 @@
             type: wine.type || '赤',
             country: wine.country || 'フランス',
             rating: wine.rating || '⭐⭐⭐',
-            memo: wine.memo || ''
+            memo: wine.memo || '',
+            imageUrl: wine.imageUrl || '',
+            pairing: wine.pairing || '',
+            createdAt: wine.createdAt || Date.now()
         };
+    }
+
+    function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+            if (!file) {
+                resolve('');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function() {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxWidth = 800;
+                    const maxHeight = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > maxWidth) {
+                            height = Math.round(height * (maxWidth / width));
+                            width = maxWidth;
+                        }
+                    } else if (height > maxHeight) {
+                        width = Math.round(width * (maxHeight / height));
+                        height = maxHeight;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    resolve(compressedDataUrl);
+                };
+                img.onerror = function() {
+                    reject(new Error('画像の読み込みに失敗しました'));
+                };
+                img.src = reader.result;
+            };
+            reader.onerror = function() {
+                reject(new Error('画像の読み込みに失敗しました'));
+            };
+            reader.readAsDataURL(file);
+        });
     }
 
     function loadWines() {
@@ -396,6 +613,7 @@
     function resetForm() {
         wineForm.reset();
         wineIdField.value = '';
+        wineImageFile.value = '';
         submitButton.textContent = 'セラーに記録する';
         cancelEditButton.classList.add('hidden');
     }
@@ -406,6 +624,8 @@
         document.getElementById('wineType').value = wine.type || '赤';
         document.getElementById('wineCountry').value = wine.country || 'フランス';
         document.getElementById('wineRating').value = wine.rating || '⭐⭐⭐';
+        wineImageFile.value = '';
+        document.getElementById('winePairing').value = wine.pairing || '';
         document.getElementById('wineMemo').value = wine.memo || '';
 
         wineIdField.value = wine.id;
@@ -414,43 +634,76 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function getVisibleWines() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        const sortOrder = sortSelect.value;
+
+        const filtered = savedWines.filter(wine => {
+            const haystack = [wine.name, wine.country, wine.memo, wine.pairing, wine.type].join(' ').toLowerCase();
+            return haystack.includes(query);
+        });
+
+        if (sortOrder === 'oldest') {
+            filtered.sort((a, b) => a.createdAt - b.createdAt);
+        } else {
+            filtered.sort((a, b) => b.createdAt - a.createdAt);
+        }
+
+        return filtered;
+    }
+
     let savedWines = [];
     loadWines();
 
     function displayWines() {
         wineList.innerHTML = '';
+        const visibleWines = getVisibleWines();
 
-        if (savedWines.length === 0) {
-            wineList.innerHTML = '<div class="empty-state">まだ記録がありません。上のフォームから登録してください。</div>';
+        resultCount.textContent = visibleWines.length > 0 ? `${visibleWines.length}件表示` : '0件';
+
+        if (visibleWines.length === 0) {
+            wineList.innerHTML = '<div class="empty-state">まだ記録がありません。検索条件に合うワインも見つかりませんでした。</div>';
             return;
         }
 
-        savedWines.forEach(wine => {
+        const fragment = document.createDocumentFragment();
+
+        visibleWines.forEach(wine => {
             const card = document.createElement('div');
-            card.className = 'wine-card';
+            const typeClass = getTypeClass(wine.type);
+            card.className = `wine-card ${typeClass}`;
             card.innerHTML = `
                 <div class="wine-card-header">
                     <div>
                         <div class="wine-name">${escapeHtml(wine.name || '名称未設定')}</div>
                         <div class="wine-meta">
-                            <span class="pill">${escapeHtml(wine.type || '赤')}</span>
+                            <span class="wine-type-badge">${escapeHtml(wine.type || '赤')}</span>
                             <span class="pill">${escapeHtml(wine.country || 'フランス')}</span>
                             <span class="pill">${wine.vintage ? `${wine.vintage}年` : 'NV'}</span>
                         </div>
                     </div>
                     <div class="wine-rating">${escapeHtml(wine.rating || '⭐⭐⭐')}</div>
                 </div>
-                <div class="wine-memo">${escapeHtml(wine.memo || '（メモなし）')}</div>
+                <div class="wine-body">
+                    <div class="wine-image">
+                        ${wine.imageUrl ? `<img src="${escapeHtml(wine.imageUrl)}" alt="${escapeHtml(wine.name || 'ワイン画像')}">` : '<div class="wine-image-placeholder">Cellar Note</div>'}
+                    </div>
+                    ${wine.pairing ? `<div class="wine-pairing">🍽️ ${escapeHtml(wine.pairing)}</div>` : ''}
+                    <div class="wine-memo">${escapeHtml(wine.memo || '（メモなし）')}</div>
+                </div>
                 <div class="card-actions">
                     <button type="button" class="btn-edit" data-id="${wine.id}">編集</button>
+                    <button type="button" class="btn-remove-image" data-id="${wine.id}">画像を外す</button>
                     <button type="button" class="btn-delete" data-id="${wine.id}">削除</button>
                 </div>
             `;
-            wineList.appendChild(card);
+            fragment.appendChild(card);
         });
+
+        wineList.appendChild(fragment);
     }
 
-    wineForm.addEventListener('submit', function(e) {
+    wineForm.addEventListener('submit', async function(e) {
         e.preventDefault();
 
         const name = document.getElementById('wineName').value.trim();
@@ -458,6 +711,7 @@
         const type = document.getElementById('wineType').value;
         const country = document.getElementById('wineCountry').value;
         const rating = document.getElementById('wineRating').value;
+        const pairing = document.getElementById('winePairing').value.trim();
         const memo = document.getElementById('wineMemo').value.trim();
 
         if (!name) {
@@ -465,7 +719,22 @@
         }
 
         const editingId = wineIdField.value;
-        const newWine = { id: editingId || createId(), name, vintage, type, country, rating, memo };
+        const editingWine = savedWines.find(wine => wine.id === editingId);
+        const selectedFile = wineImageFile.files[0];
+        const imageUrl = selectedFile ? await readFileAsDataUrl(selectedFile) : (editingWine ? editingWine.imageUrl : '');
+
+        const newWine = {
+            id: editingId || createId(),
+            name,
+            vintage,
+            type,
+            country,
+            rating,
+            imageUrl,
+            pairing,
+            memo,
+            createdAt: editingWine ? editingWine.createdAt : Date.now()
+        };
 
         if (editingId) {
             savedWines = savedWines.map(wine => wine.id === editingId ? newWine : wine);
@@ -482,8 +751,12 @@
         resetForm();
     });
 
+    searchInput.addEventListener('input', displayWines);
+    sortSelect.addEventListener('change', displayWines);
+
     wineList.addEventListener('click', function(event) {
         const editButton = event.target.closest('.btn-edit');
+        const removeImageButton = event.target.closest('.btn-remove-image');
         const deleteButton = event.target.closest('.btn-delete');
 
         if (editButton) {
@@ -491,6 +764,14 @@
             if (wine) {
                 fillForm(wine);
             }
+            return;
+        }
+
+        if (removeImageButton) {
+            const targetId = removeImageButton.dataset.id;
+            savedWines = savedWines.map(wine => wine.id === targetId ? { ...wine, imageUrl: '' } : wine);
+            saveWines();
+            displayWines();
             return;
         }
 
