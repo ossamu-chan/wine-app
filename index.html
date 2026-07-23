@@ -319,6 +319,22 @@
             text-transform: uppercase;
         }
 
+        .form-image-preview {
+            margin-top: 8px;
+            max-width: 240px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(0,0,0,0.06);
+            background: #fff;
+        }
+
+        .form-image-preview img {
+            display: block;
+            width: 100%;
+            height: auto;
+            object-fit: cover;
+        }
+
         .wine-memo, .wine-pairing {
             font-size: 14px;
             line-height: 1.6;
@@ -433,20 +449,25 @@
             </div>
 
             <div class="form-group">
-                <label for="wineCountry">国 / 地域</label>
-                <select id="wineCountry">
-                    <option value="フランス">フランス</option>
-                    <option value="イタリア">イタリア</option>
-                    <option value="スペイン">スペイン</option>
-                    <option value="アメリカ">アメリカ</option>
-                    <option value="日本">日本</option>
-                    <option value="オーストラリア">オーストラリア</option>
-                    <option value="南アフリカ">南アフリカ</option>
-                    <option value="ニュージーランド">ニュージーランド</option>
-                    <option value="アルゼンチン">アルゼンチン</option>
-                    <option value="その他">その他</option>
-                </select>
+                <label for="wineCountry">国・地域</label>
+                <input type="text" id="wineCountry" placeholder="例: フランス、ブルゴーニュ、ボルドー、トスカーナ">
             </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="winePurchasePrice">購入価格（円）</label>
+                <input type="number" id="winePurchasePrice" placeholder="例: 15000" min="0" step="100">
+            </div>
+            <div class="form-group">
+                <label for="winePurchasePlaceDate">購入場所 / 年月</label>
+                <input type="text" id="winePurchasePlaceDate" placeholder="例: 代官山のワインショップ / 2024年8月">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="wineMarketPrice">市場価格（円）</label>
+            <input type="number" id="wineMarketPrice" placeholder="例: 18000" min="0" step="100">
         </div>
 
         <div class="form-group">
@@ -464,6 +485,7 @@
             <div class="form-group">
                 <label for="wineImageFile">写真を選択（任意）</label>
                 <input type="file" id="wineImageFile" accept="image/*">
+                <div id="imagePreview" class="form-image-preview"></div>
             </div>
 
             <div class="form-group">
@@ -510,6 +532,7 @@
     const wineImageFile = document.getElementById('wineImageFile');
     const submitButton = document.getElementById('submitButton');
     const cancelEditButton = document.getElementById('cancelEditButton');
+    const imagePreview = document.getElementById('imagePreview');
 
     function createId() {
         return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -537,6 +560,10 @@
         }
     }
 
+    function formatPrice(value) {
+        return value ? `¥${escapeHtml(value)}` : '';
+    }
+
     function normalizeWine(wine, index) {
         return {
             id: wine.id || `wine-${index + 1}`,
@@ -548,6 +575,9 @@
             memo: wine.memo || '',
             imageUrl: wine.imageUrl || '',
             pairing: wine.pairing || '',
+            purchasePrice: wine.purchasePrice || '',
+            purchasePlaceDate: wine.purchasePlaceDate || '',
+            marketPrice: wine.marketPrice || '',
             createdAt: wine.createdAt || Date.now()
         };
     }
@@ -600,6 +630,22 @@
         });
     }
 
+    // show preview when a file is selected in the form
+    wineImageFile.addEventListener('change', async function() {
+        const file = wineImageFile.files[0];
+        if (!file) {
+            imagePreview.innerHTML = '';
+            return;
+        }
+
+        try {
+            const dataUrl = await readFileAsDataUrl(file);
+            imagePreview.innerHTML = `<img src="${dataUrl}" alt="選択画像">`;
+        } catch (err) {
+            imagePreview.innerHTML = `<div class="form-image-preview">画像の読み込みに失敗しました</div>`;
+        }
+    });
+
     function loadWines() {
         const stored = JSON.parse(localStorage.getItem(storageKey)) || [];
         savedWines = stored.map((wine, index) => normalizeWine(wine, index));
@@ -614,6 +660,7 @@
         wineForm.reset();
         wineIdField.value = '';
         wineImageFile.value = '';
+        if (imagePreview) imagePreview.innerHTML = '';
         submitButton.textContent = 'セラーに記録する';
         cancelEditButton.classList.add('hidden');
     }
@@ -623,10 +670,18 @@
         document.getElementById('wineVintage').value = wine.vintage || '';
         document.getElementById('wineType').value = wine.type || '赤';
         document.getElementById('wineCountry').value = wine.country || 'フランス';
+        document.getElementById('winePurchasePrice').value = wine.purchasePrice || '';
+        document.getElementById('winePurchasePlaceDate').value = wine.purchasePlaceDate || '';
+        document.getElementById('wineMarketPrice').value = wine.marketPrice || '';
         document.getElementById('wineRating').value = wine.rating || '⭐⭐⭐';
         wineImageFile.value = '';
         document.getElementById('winePairing').value = wine.pairing || '';
         document.getElementById('wineMemo').value = wine.memo || '';
+
+        // show existing image when editing
+        if (imagePreview) {
+            imagePreview.innerHTML = wine.imageUrl ? `<img src="${wine.imageUrl}" alt="既存画像">` : '';
+        }
 
         wineIdField.value = wine.id;
         submitButton.textContent = '内容を更新する';
@@ -639,7 +694,7 @@
         const sortOrder = sortSelect.value;
 
         const filtered = savedWines.filter(wine => {
-            const haystack = [wine.name, wine.country, wine.memo, wine.pairing, wine.type].join(' ').toLowerCase();
+            const haystack = [wine.name, wine.country, wine.memo, wine.pairing, wine.type, wine.purchasePlaceDate].join(' ').toLowerCase();
             return haystack.includes(query);
         });
 
@@ -680,6 +735,8 @@
                             <span class="wine-type-badge">${escapeHtml(wine.type || '赤')}</span>
                             <span class="pill">${escapeHtml(wine.country || 'フランス')}</span>
                             <span class="pill">${wine.vintage ? `${wine.vintage}年` : 'NV'}</span>
+                            ${wine.purchasePrice ? `<span class="pill">購入 ${formatPrice(wine.purchasePrice)}</span>` : ''}
+                            ${wine.marketPrice ? `<span class="pill">市場 ${formatPrice(wine.marketPrice)}</span>` : ''}
                         </div>
                     </div>
                     <div class="wine-rating">${escapeHtml(wine.rating || '⭐⭐⭐')}</div>
@@ -689,6 +746,7 @@
                         ${wine.imageUrl ? `<img src="${escapeHtml(wine.imageUrl)}" alt="${escapeHtml(wine.name || 'ワイン画像')}">` : '<div class="wine-image-placeholder">Cellar Note</div>'}
                     </div>
                     ${wine.pairing ? `<div class="wine-pairing">🍽️ ${escapeHtml(wine.pairing)}</div>` : ''}
+                    ${wine.purchasePlaceDate ? `<div class="wine-pairing">📍 ${escapeHtml(wine.purchasePlaceDate)}</div>` : ''}
                     <div class="wine-memo">${escapeHtml(wine.memo || '（メモなし）')}</div>
                 </div>
                 <div class="card-actions">
@@ -709,10 +767,13 @@
         const name = document.getElementById('wineName').value.trim();
         const vintage = document.getElementById('wineVintage').value;
         const type = document.getElementById('wineType').value;
-        const country = document.getElementById('wineCountry').value;
+        const country = document.getElementById('wineCountry').value.trim();
         const rating = document.getElementById('wineRating').value;
         const pairing = document.getElementById('winePairing').value.trim();
         const memo = document.getElementById('wineMemo').value.trim();
+        const purchasePrice = document.getElementById('winePurchasePrice').value;
+        const purchasePlaceDate = document.getElementById('winePurchasePlaceDate').value.trim();
+        const marketPrice = document.getElementById('wineMarketPrice').value;
 
         if (!name) {
             return;
@@ -733,6 +794,9 @@
             imageUrl,
             pairing,
             memo,
+            purchasePrice,
+            purchasePlaceDate,
+            marketPrice,
             createdAt: editingWine ? editingWine.createdAt : Date.now()
         };
 
@@ -772,6 +836,9 @@
             savedWines = savedWines.map(wine => wine.id === targetId ? { ...wine, imageUrl: '' } : wine);
             saveWines();
             displayWines();
+            if (wineIdField.value === targetId && imagePreview) {
+                imagePreview.innerHTML = '';
+            }
             return;
         }
 
