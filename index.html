@@ -88,6 +88,21 @@
             margin-bottom: 16px;
         }
 
+        .type-grape-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .type-grape-row .type-select {
+            flex: 0 0 120px;
+            max-width: 120px;
+        }
+
+        .type-grape-row .grape-input {
+            flex: 1 1 auto;
+        }
+
         label {
             display: block;
             margin-bottom: 7px;
@@ -439,13 +454,16 @@
 
         <div class="form-grid">
             <div class="form-group">
-                <label for="wineType">タイプ</label>
-                <select id="wineType">
-                    <option value="赤">赤</option>
-                    <option value="白">白</option>
-                    <option value="ロゼ">ロゼ</option>
-                    <option value="泡">泡</option>
-                </select>
+                <label for="wineType">タイプ / 品種</label>
+                <div class="type-grape-row">
+                    <select id="wineType" class="type-select">
+                        <option value="赤">赤</option>
+                        <option value="白">白</option>
+                        <option value="ロゼ">ロゼ</option>
+                        <option value="泡">泡</option>
+                    </select>
+                    <input type="text" id="wineGrapeVariety" class="grape-input" placeholder="例: シャルドネ, ピノノワール">
+                </div>
             </div>
 
             <div class="form-group">
@@ -571,6 +589,7 @@
             vintage: wine.vintage || '',
             type: wine.type || '赤',
             country: wine.country || 'フランス',
+            grapeVariety: wine.grapeVariety || '',
             rating: wine.rating || '⭐⭐⭐',
             memo: wine.memo || '',
             imageUrl: wine.imageUrl || '',
@@ -670,6 +689,7 @@
         document.getElementById('wineVintage').value = wine.vintage || '';
         document.getElementById('wineType').value = wine.type || '赤';
         document.getElementById('wineCountry').value = wine.country || 'フランス';
+        document.getElementById('wineGrapeVariety').value = wine.grapeVariety || '';
         document.getElementById('winePurchasePrice').value = wine.purchasePrice || '';
         document.getElementById('winePurchasePlaceDate').value = wine.purchasePlaceDate || '';
         document.getElementById('wineMarketPrice').value = wine.marketPrice || '';
@@ -694,7 +714,7 @@
         const sortOrder = sortSelect.value;
 
         const filtered = savedWines.filter(wine => {
-            const haystack = [wine.name, wine.country, wine.memo, wine.pairing, wine.type, wine.purchasePlaceDate].join(' ').toLowerCase();
+            const haystack = [wine.name, wine.country, wine.grapeVariety, wine.memo, wine.pairing, wine.type, wine.purchasePlaceDate].join(' ').toLowerCase();
             return haystack.includes(query);
         });
 
@@ -734,6 +754,7 @@
                         <div class="wine-meta">
                             <span class="wine-type-badge">${escapeHtml(wine.type || '赤')}</span>
                             <span class="pill">${escapeHtml(wine.country || 'フランス')}</span>
+                            ${wine.grapeVariety ? `<span class="pill">${escapeHtml(wine.grapeVariety)}</span>` : ''}
                             <span class="pill">${wine.vintage ? `${wine.vintage}年` : 'NV'}</span>
                             ${wine.purchasePrice ? `<span class="pill">購入 ${formatPrice(wine.purchasePrice)}</span>` : ''}
                             ${wine.marketPrice ? `<span class="pill">市場 ${formatPrice(wine.marketPrice)}</span>` : ''}
@@ -768,6 +789,7 @@
         const vintage = document.getElementById('wineVintage').value;
         const type = document.getElementById('wineType').value;
         const country = document.getElementById('wineCountry').value.trim();
+        const grapeVariety = document.getElementById('wineGrapeVariety').value.trim();
         const rating = document.getElementById('wineRating').value;
         const pairing = document.getElementById('winePairing').value.trim();
         const memo = document.getElementById('wineMemo').value.trim();
@@ -790,6 +812,7 @@
             vintage,
             type,
             country,
+            grapeVariety,
             rating,
             imageUrl,
             pairing,
