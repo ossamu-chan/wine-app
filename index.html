@@ -868,12 +868,19 @@
             }
 
             if (savedWines.length > 0) {
-                const { error: deleteError } = await supabaseClient.from('wines').delete().not('id', 'in', savedWines.map(wine => wine.id));
+                const currentIds = savedWines.map(wine => wine.id);
+                const { error: deleteError } = await supabaseClient
+                    .from('wines')
+                    .delete()
+                    .not('id', 'in', `(${currentIds.join(',')})`);
                 if (deleteError) {
                     throw deleteError;
                 }
             } else {
-                await supabaseClient.from('wines').delete().neq('id', '');
+                const { error: deleteError } = await supabaseClient.from('wines').delete().neq('id', '');
+                if (deleteError) {
+                    throw deleteError;
+                }
             }
 
             saveWines();
