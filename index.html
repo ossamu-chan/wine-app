@@ -78,6 +78,54 @@
             box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
         }
 
+        .sync-panel {
+            margin-bottom: 18px;
+            padding: 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(123, 31, 44, 0.12);
+            background: #fffdf8;
+        }
+
+        .sync-panel-header {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--wine-red);
+            margin-bottom: 7px;
+        }
+
+        .sync-help {
+            font-size: 13px;
+            color: var(--wine-muted);
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .sync-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .sync-controls .sync-field {
+            flex: 1 1 220px;
+            min-width: 220px;
+        }
+
+        .sync-status {
+            margin-top: 10px;
+            font-size: 13px;
+            color: var(--wine-muted);
+        }
+
+        .sync-status.success {
+            color: #2d7a3f;
+        }
+
+        .sync-status.error {
+            color: #b53838;
+        }
+
         .form-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -449,6 +497,18 @@
         <p class="subtitle">お気に入りのワインを、タイプ・産地・メモと一緒に、上品に記録しておけます。</p>
     </div>
 
+    <div class="sync-panel">
+        <div class="sync-panel-header">☁️ Supabase で Mac と iPhone を同期</div>
+        <div class="sync-help">Supabase の URL と anon key を設定すると、同じ URL で開いた端末同士でワイン記録を共有できます。GitHub Pages から公開した場合もそのまま使えます。</div>
+        <div class="sync-controls">
+            <input type="text" id="supabaseUrl" class="sync-field" placeholder="https://your-project.supabase.co">
+            <input type="text" id="supabaseAnonKey" class="sync-field" placeholder="your-anon-key">
+            <button type="button" class="btn-secondary" id="saveSupabaseSettingsButton">設定を保存</button>
+            <button type="button" class="btn-primary" id="syncNowButton">今すぐ同期</button>
+        </div>
+        <div class="sync-status" id="syncStatus">未接続</div>
+    </div>
+
     <form id="wineForm" class="wine-form">
         <input type="hidden" id="wineId" value="">
 
@@ -558,6 +618,7 @@
     <div id="wineList" class="wine-list"></div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
     const storageKey = 'myWines';
     const wineForm = document.getElementById('wineForm');
@@ -570,6 +631,15 @@
     const submitButton = document.getElementById('submitButton');
     const cancelEditButton = document.getElementById('cancelEditButton');
     const imagePreview = document.getElementById('imagePreview');
+    const supabaseUrlInput = document.getElementById('supabaseUrl');
+    const supabaseAnonKeyInput = document.getElementById('supabaseAnonKey');
+    const saveSupabaseSettingsButton = document.getElementById('saveSupabaseSettingsButton');
+    const syncNowButton = document.getElementById('syncNowButton');
+    const syncStatus = document.getElementById('syncStatus');
+
+    let supabaseClient = null;
+    let syncChannel = null;
+    let isSyncing = false;
 
     function createId() {
         return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -695,6 +765,155 @@
         localStorage.setItem(storageKey, JSON.stringify(savedWines));
     }
 
+    function setSyncStatus(message, state = 'idle') {
+        syncStatus.textContent = message;
+        syncStatus.className = `sync-status ${state}`;
+    }
+
+    function getSupabaseSettings() {
+        const saved = localStorage.getItem('wineApp.supabaseSettings');
+        if (!saved) {
+            return { url: '', key: '' };
+        }
+
+        try {
+            return JSON.parse(saved);
+        } catch (error) {
+            return { url: '', key: '' };
+        }
+    }
+
+    function saveSupabaseSettings() {
+        const settings = {
+            url: supabaseUrlInput.value.trim(),
+            key: supabaseAnonKeyInput.value.trim()
+        };
+        localStorage.setItem('wineApp.supabaseSettings', JSON.stringify(settings));
+        return settings;
+    }
+
+    function applySupabaseSettings(settings) {
+        supabaseUrlInput.value = settings.url || '';
+        supabaseAnonKeyInput.value = settings.key || '';
+    }
+
+    function isSupabaseConfigured() {
+        const settings = getSupabaseSettings();
+        return Boolean(settings.url && settings.key && settings.url.includes('supabase.co'));
+    }
+
+    async function initializeSupabase() {
+        if (!window.supabase) {
+            setSyncStatus('Supabase SDK の読み込みに失敗しました。', 'error');
+            return;
+        }
+
+        const settings = getSupabaseSettings();
+        applySupabaseSettings(settings);
+
+        if (!isSupabaseConfigured()) {
+            setSyncStatus('Supabase の URL と anon key を入力してください。', 'idle');
+            return;
+        }
+
+        supabaseClient = window.supabase.createClient(settings.url, settings.key, {
+            auth: { persistSession: false }
+        });
+
+        try {
+            await syncFromSupabase();
+            if (syncChannel) {
+                await supabaseClient.removeChannel(syncChannel);
+            }
+
+            syncChannel = supabaseClient.channel('wine-sync-channel');
+            syncChannel.on('postgres_changes', {
+                event: '*',
+                schema: 'public',
+                table: 'wines'
+            }, async function() {
+                await syncFromSupabase(true);
+            });
+
+            await syncChannel.subscribe();
+            setSyncStatus('Supabase に接続しました。', 'success');
+        } catch (error) {
+            setSyncStatus(`接続に失敗しました: ${error.message}`, 'error');
+        }
+    }
+
+    async function syncToSupabase() {
+        if (!supabaseClient || isSyncing) {
+            return;
+        }
+
+        if (!isSupabaseConfigured()) {
+            setSyncStatus('Supabase の設定がありません。', 'idle');
+            return;
+        }
+
+        isSyncing = true;
+        setSyncStatus('同期中...', 'idle');
+
+        try {
+            const rows = savedWines.map(wine => ({
+                id: wine.id,
+                payload: wine,
+                updated_at: new Date().toISOString()
+            }));
+
+            const { error: upsertError } = await supabaseClient.from('wines').upsert(rows);
+            if (upsertError) {
+                throw upsertError;
+            }
+
+            if (savedWines.length > 0) {
+                const { error: deleteError } = await supabaseClient.from('wines').delete().not('id', 'in', savedWines.map(wine => wine.id));
+                if (deleteError) {
+                    throw deleteError;
+                }
+            } else {
+                await supabaseClient.from('wines').delete().neq('id', '');
+            }
+
+            saveWines();
+            setSyncStatus('同期しました。', 'success');
+        } catch (error) {
+            setSyncStatus(`同期に失敗しました: ${error.message}`, 'error');
+        } finally {
+            isSyncing = false;
+        }
+    }
+
+    async function syncFromSupabase(isRealtime = false) {
+        if (!supabaseClient || !isSupabaseConfigured()) {
+            return;
+        }
+
+        try {
+            const { data, error } = await supabaseClient.from('wines').select('*').order('updated_at', { ascending: false });
+            if (error) {
+                throw error;
+            }
+
+            const remoteWines = (data || []).map((row, index) => normalizeWine(row.payload || row.data || {}, index));
+            if (remoteWines.length > 0) {
+                savedWines = remoteWines;
+                saveWines();
+                displayWines();
+                if (!isRealtime) {
+                    setSyncStatus('クラウドから読み込みました。', 'success');
+                }
+            } else if (savedWines.length > 0) {
+                await syncToSupabase();
+            }
+        } catch (error) {
+            if (!isRealtime) {
+                setSyncStatus(`同期読み込みに失敗しました: ${error.message}`, 'error');
+            }
+        }
+    }
+
     function resetForm() {
         wineForm.reset();
         wineIdField.value = '';
@@ -750,6 +969,8 @@
 
     let savedWines = [];
     loadWines();
+    applySupabaseSettings(getSupabaseSettings());
+    initializeSupabase();
 
     function displayWines() {
         wineList.innerHTML = '';
@@ -856,6 +1077,7 @@
         }
 
         saveWines();
+        await syncToSupabase();
         displayWines();
         resetForm();
     });
@@ -864,10 +1086,20 @@
         resetForm();
     });
 
+    saveSupabaseSettingsButton.addEventListener('click', async function() {
+        const settings = saveSupabaseSettings();
+        applySupabaseSettings(settings);
+        await initializeSupabase();
+    });
+
+    syncNowButton.addEventListener('click', async function() {
+        await syncToSupabase();
+    });
+
     searchInput.addEventListener('input', displayWines);
     sortSelect.addEventListener('change', displayWines);
 
-    wineList.addEventListener('click', function(event) {
+    wineList.addEventListener('click', async function(event) {
         const editButton = event.target.closest('.btn-edit');
         const removeImageButton = event.target.closest('.btn-remove-image');
         const deleteButton = event.target.closest('.btn-delete');
@@ -884,6 +1116,7 @@
             const targetId = removeImageButton.dataset.id;
             savedWines = savedWines.map(wine => wine.id === targetId ? { ...wine, imageUrl: '' } : wine);
             saveWines();
+            await syncToSupabase();
             displayWines();
             if (wineIdField.value === targetId && imagePreview) {
                 imagePreview.innerHTML = '';
@@ -900,6 +1133,7 @@
 
             savedWines = savedWines.filter(wine => wine.id !== targetId);
             saveWines();
+            await syncToSupabase();
             displayWines();
 
             if (wineIdField.value === targetId) {
