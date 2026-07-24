@@ -276,6 +276,18 @@
             margin-bottom: 8px;
         }
 
+        .wine-title-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .wine-title-row .wine-name {
+            margin-bottom: 0;
+        }
+
         .wine-meta {
             display: flex;
             flex-wrap: wrap;
@@ -454,6 +466,13 @@
 
         <div class="form-grid">
             <div class="form-group">
+                <label for="wineDrankDate">飲んだ日</label>
+                <input type="date" id="wineDrankDate">
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
                 <label for="wineType">タイプ / 品種</label>
                 <div class="type-grape-row">
                     <select id="wineType" class="type-select">
@@ -597,6 +616,7 @@
             purchasePrice: wine.purchasePrice || '',
             purchasePlaceDate: wine.purchasePlaceDate || '',
             marketPrice: wine.marketPrice || '',
+            drankDate: wine.drankDate || '',
             createdAt: wine.createdAt || Date.now()
         };
     }
@@ -692,6 +712,7 @@
         document.getElementById('wineGrapeVariety').value = wine.grapeVariety || '';
         document.getElementById('winePurchasePrice').value = wine.purchasePrice || '';
         document.getElementById('winePurchasePlaceDate').value = wine.purchasePlaceDate || '';
+        document.getElementById('wineDrankDate').value = wine.drankDate || '';
         document.getElementById('wineMarketPrice').value = wine.marketPrice || '';
         document.getElementById('wineRating').value = wine.rating || '⭐⭐⭐';
         wineImageFile.value = '';
@@ -750,12 +771,15 @@
             card.innerHTML = `
                 <div class="wine-card-header">
                     <div>
-                        <div class="wine-name">${escapeHtml(wine.name || '名称未設定')}</div>
+                        <div class="wine-title-row">
+                            <div class="wine-name">${escapeHtml(wine.name || '名称未設定')}</div>
+                            ${wine.vintage ? `<span class="pill">${wine.vintage}年</span>` : '<span class="pill">NV</span>'}
+                            ${wine.drankDate ? `<span class="pill">飲んだ日 ${escapeHtml(wine.drankDate)}</span>` : ''}
+                        </div>
                         <div class="wine-meta">
                             <span class="wine-type-badge">${escapeHtml(wine.type || '赤')}</span>
                             <span class="pill">${escapeHtml(wine.country || 'フランス')}</span>
                             ${wine.grapeVariety ? `<span class="pill">${escapeHtml(wine.grapeVariety)}</span>` : ''}
-                            <span class="pill">${wine.vintage ? `${wine.vintage}年` : 'NV'}</span>
                             ${wine.purchasePrice ? `<span class="pill">購入 ${formatPrice(wine.purchasePrice)}</span>` : ''}
                             ${wine.marketPrice ? `<span class="pill">市場 ${formatPrice(wine.marketPrice)}</span>` : ''}
                         </div>
@@ -796,6 +820,7 @@
         const purchasePrice = document.getElementById('winePurchasePrice').value;
         const purchasePlaceDate = document.getElementById('winePurchasePlaceDate').value.trim();
         const marketPrice = document.getElementById('wineMarketPrice').value;
+        const drankDate = document.getElementById('wineDrankDate').value;
 
         if (!name) {
             return;
@@ -820,6 +845,7 @@
             purchasePrice,
             purchasePlaceDate,
             marketPrice,
+            drankDate,
             createdAt: editingWine ? editingWine.createdAt : Date.now()
         };
 
