@@ -505,6 +505,7 @@
             <input type="text" id="supabaseAnonKey" class="sync-field" placeholder="your-anon-key">
             <button type="button" class="btn-secondary" id="saveSupabaseSettingsButton">設定を保存</button>
             <button type="button" class="btn-primary" id="syncNowButton">今すぐ同期</button>
+            <button type="button" class="btn-secondary" id="migrateImagesButton">写真をクラウドに移行</button>
         </div>
         <div class="sync-status" id="syncStatus">未接続</div>
     </div>
@@ -635,7 +636,9 @@
     const supabaseAnonKeyInput = document.getElementById('supabaseAnonKey');
     const saveSupabaseSettingsButton = document.getElementById('saveSupabaseSettingsButton');
     const syncNowButton = document.getElementById('syncNowButton');
+    const migrateImagesButton = document.getElementById('migrateImagesButton');
     const syncStatus = document.getElementById('syncStatus');
+    const IMAGE_BUCKET = 'wine-images';
 
     let supabaseClient = null;
     let syncChannel = null;
@@ -687,56 +690,183 @@
             purchasePlaceDate: wine.purchasePlaceDate || '',
             marketPrice: wine.marketPrice || '',
             drankDate: wine.drankDate || '',
-            createdAt: wine.createdAt || Date.now()
+            createdAt: wine.createdAt || Date.now(),
+            updatedAt: wine.updatedAt || wine.createdAt || 0
         };
     }
 
-    function readFileAsDataUrl(file) {
-        return new Promise((resolve, reject) => {
-            if (!file) {
-                resolve('');
+    // ---- 同期用：削除の記録（トゥームストーン）と統合 ----
+    const TOMBSTONE_KEY = 'wineApp.deletedWines';
+
+    function getTombstones() {
+        try {
+            return JSON.parse(localStorage.getItem(TOMBSTONE_KEY)) || {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function saveTombstones(tombstones) {
+        localStorage.setItem(TOMBSTONE_KEY, JSON.stringify(tombstones));
+    }
+
+    function markDeleted(id) {
+        const tombstones = getTombstones();
+        tombstones[id] = Date.now();
+        saveTombstones(tombstones);
+    }
+
+    function wineTime(wine) {
+        return Number(wine.updatedAt || wine.createdAt || 0);
+    }
+
+    // ローカルとクラウドの記録を合わせる。同じIDなら新しく更新された方を残し、
+    // 削除済み（どちらかの端末で削除された）ものは取り除く。
+    function mergeWines(localWines, remoteRows) {
+        const tombstones = getTombstones();
+        const byId = new Map();
+        localWines.forEach(wine => byId.set(wine.id, wine));
+
+        remoteRows.forEach((row, index) => {
+            const payload = row.payload || row.data || {};
+            const id = row.id || payload.id;
+            if (payload.deleted) {
+                const deletedAt = Number(payload.deletedAt || payload.updatedAt || 0);
+                if (!tombstones[id] || tombstones[id] < deletedAt) {
+                    tombstones[id] = deletedAt;
+                }
                 return;
             }
+            const remoteWine = normalizeWine(payload, index);
+            const localWine = byId.get(remoteWine.id);
+            if (!localWine || wineTime(remoteWine) > wineTime(localWine)) {
+                byId.set(remoteWine.id, remoteWine);
+            }
+        });
 
+        saveTombstones(tombstones);
+        return Array.from(byId.values())
+            .filter(wine => !(tombstones[wine.id] && tombstones[wine.id] >= wineTime(wine)))
+            .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+    }
+
+    async function fetchRemoteRows() {
+        const { data, error } = await supabaseClient.from('wines').select('*');
+        if (error) {
+            throw error;
+        }
+        return data || [];
+    }
+
+    // 画像を読み込んで800px以内に縮小したcanvasを返す。
+    // data URL経由ではなく createImageBitmap / オブジェクトURL を使うので、
+    // iPhoneの大きな写真でもメモリ不足で読み込みに失敗しにくい。
+    async function decodeImage(file) {
+        if (window.createImageBitmap) {
+            try {
+                const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+                return { source: bitmap, width: bitmap.width, height: bitmap.height, cleanup: () => bitmap.close && bitmap.close() };
+            } catch (e) {
+                // 下のImage方式で再挑戦
+            }
+        }
+        const objectUrl = URL.createObjectURL(file);
+        try {
+            const img = await new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+                image.src = objectUrl;
+            });
+            return { source: img, width: img.naturalWidth, height: img.naturalHeight, cleanup: () => URL.revokeObjectURL(objectUrl) };
+        } catch (e) {
+            URL.revokeObjectURL(objectUrl);
+            throw e;
+        }
+    }
+
+    async function resizeImageToCanvas(file, maxWidth = 800, maxHeight = 800) {
+        const decoded = await decodeImage(file);
+        try {
+            let width = decoded.width;
+            let height = decoded.height;
+            const scale = Math.min(1, maxWidth / width, maxHeight / height);
+            width = Math.max(1, Math.round(width * scale));
+            height = Math.max(1, Math.round(height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(decoded.source, 0, 0, width, height);
+            return canvas;
+        } finally {
+            decoded.cleanup();
+        }
+    }
+
+    function readRawDataUrl(file) {
+        return new Promise((resolve, reject) => {
             const reader = new FileReader();
-            reader.onload = function() {
-                const img = new Image();
-                img.onload = function() {
-                    const canvas = document.createElement('canvas');
-                    const maxWidth = 800;
-                    const maxHeight = 800;
-                    let width = img.width;
-                    let height = img.height;
-
-                    if (width > height) {
-                        if (width > maxWidth) {
-                            height = Math.round(height * (maxWidth / width));
-                            width = maxWidth;
-                        }
-                    } else if (height > maxHeight) {
-                        width = Math.round(width * (maxHeight / height));
-                        height = maxHeight;
-                    }
-
-                    canvas.width = width;
-                    canvas.height = height;
-
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, width, height);
-
-                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-                    resolve(compressedDataUrl);
-                };
-                img.onerror = function() {
-                    reject(new Error('画像の読み込みに失敗しました'));
-                };
-                img.src = reader.result;
-            };
-            reader.onerror = function() {
-                reject(new Error('画像の読み込みに失敗しました'));
-            };
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
             reader.readAsDataURL(file);
         });
+    }
+
+    async function readFileAsDataUrl(file) {
+        if (!file) {
+            return '';
+        }
+        try {
+            const canvas = await resizeImageToCanvas(file);
+            return canvas.toDataURL('image/jpeg', 0.8);
+        } catch (e) {
+            // 縮小できない形式でも、元のまま読み込む
+            return await readRawDataUrl(file);
+        }
+    }
+
+    async function compressImageToBlob(file, quality = 0.8, maxWidth = 800, maxHeight = 800) {
+        if (!file) {
+            return null;
+        }
+        try {
+            const canvas = await resizeImageToCanvas(file, maxWidth, maxHeight);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+            if (blob) {
+                return blob;
+            }
+        } catch (e) {
+            console.warn('画像を縮小できなかったため元のファイルをアップロードします', e);
+        }
+        // 縮小できなかった場合は元のファイルをそのまま使う
+        return file;
+    }
+
+    async function uploadWineImage(file, wineId) {
+        if (!file) {
+            return '';
+        }
+
+        if (!supabaseClient || !isSupabaseConfigured()) {
+            // Supabase未設定のときは従来通りローカルにbase64で保存する（オフライン用フォールバック）
+            return await readFileAsDataUrl(file);
+        }
+
+        const blob = await compressImageToBlob(file);
+        const isJpeg = blob.type === 'image/jpeg' || !blob.type;
+        const ext = isJpeg ? 'jpg' : ((file.name || '').split('.').pop() || 'img').toLowerCase();
+        const path = `${wineId}-${Date.now()}.${ext}`;
+
+        const { error: uploadError } = await supabaseClient.storage
+            .from(IMAGE_BUCKET)
+            .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: true });
+
+        if (uploadError) {
+            throw uploadError;
+        }
+
+        const { data } = supabaseClient.storage.from(IMAGE_BUCKET).getPublicUrl(path);
+        return data.publicUrl;
     }
 
     // show preview when a file is selected in the form
@@ -856,35 +986,34 @@
         setSyncStatus('同期中...', 'idle');
 
         try {
+            // まずクラウドの内容を取り込んでから送る（他の端末の記録を消さないため）
+            const remoteRows = await fetchRemoteRows();
+            savedWines = mergeWines(savedWines, remoteRows);
+            saveWines();
+            displayWines();
+
+            const tombstones = getTombstones();
             const rows = savedWines.map(wine => ({
                 id: wine.id,
                 payload: wine,
-                updated_at: new Date().toISOString()
+                updated_at: new Date(wineTime(wine) || Date.now()).toISOString()
             }));
+            Object.keys(tombstones).forEach(id => {
+                rows.push({
+                    id,
+                    payload: { id, deleted: true, deletedAt: tombstones[id], updatedAt: tombstones[id] },
+                    updated_at: new Date(tombstones[id]).toISOString()
+                });
+            });
 
-            const { error: upsertError } = await supabaseClient.from('wines').upsert(rows);
-            if (upsertError) {
-                throw upsertError;
-            }
-
-            if (savedWines.length > 0) {
-                const currentIds = savedWines.map(wine => wine.id);
-                const { error: deleteError } = await supabaseClient
-                    .from('wines')
-                    .delete()
-                    .not('id', 'in', `(${currentIds.join(',')})`);
-                if (deleteError) {
-                    throw deleteError;
-                }
-            } else {
-                const { error: deleteError } = await supabaseClient.from('wines').delete().neq('id', '');
-                if (deleteError) {
-                    throw deleteError;
+            if (rows.length > 0) {
+                const { error: upsertError } = await supabaseClient.from('wines').upsert(rows);
+                if (upsertError) {
+                    throw upsertError;
                 }
             }
 
-            saveWines();
-            setSyncStatus('同期しました。', 'success');
+            setSyncStatus(`同期しました（${savedWines.length}件）。`, 'success');
         } catch (error) {
             setSyncStatus(`同期に失敗しました: ${error.message}`, 'error');
         } finally {
@@ -893,26 +1022,23 @@
     }
 
     async function syncFromSupabase(isRealtime = false) {
-        if (!supabaseClient || !isSupabaseConfigured()) {
+        if (!supabaseClient || !isSupabaseConfigured() || isSyncing) {
             return;
         }
 
         try {
-            const { data, error } = await supabaseClient.from('wines').select('*').order('updated_at', { ascending: false });
-            if (error) {
-                throw error;
-            }
+            const remoteRows = await fetchRemoteRows();
+            const remoteIds = new Set(remoteRows.map(row => row.id));
+            savedWines = mergeWines(savedWines, remoteRows);
+            saveWines();
+            displayWines();
 
-            const remoteWines = (data || []).map((row, index) => normalizeWine(row.payload || row.data || {}, index));
-            if (remoteWines.length > 0) {
-                savedWines = remoteWines;
-                saveWines();
-                displayWines();
-                if (!isRealtime) {
-                    setSyncStatus('クラウドから読み込みました。', 'success');
-                }
-            } else if (savedWines.length > 0) {
+            // この端末にだけある記録があればクラウドへ送る
+            const hasLocalOnly = savedWines.some(wine => !remoteIds.has(wine.id));
+            if (hasLocalOnly) {
                 await syncToSupabase();
+            } else if (!isRealtime) {
+                setSyncStatus('クラウドから読み込みました。', 'success');
             }
         } catch (error) {
             if (!isRealtime) {
@@ -1056,11 +1182,21 @@
 
         const editingId = wineIdField.value;
         const editingWine = savedWines.find(wine => wine.id === editingId);
+        const wineIdForSave = editingId || createId();
         const selectedFile = wineImageFile.files[0];
-        const imageUrl = selectedFile ? await readFileAsDataUrl(selectedFile) : (editingWine ? editingWine.imageUrl : '');
+
+        let imageUrl = editingWine ? editingWine.imageUrl : '';
+        if (selectedFile) {
+            try {
+                imageUrl = await uploadWineImage(selectedFile, wineIdForSave);
+            } catch (uploadError) {
+                setSyncStatus(`画像のアップロードに失敗しました: ${uploadError.message}`, 'error');
+                return;
+            }
+        }
 
         const newWine = {
-            id: editingId || createId(),
+            id: wineIdForSave,
             name,
             vintage,
             type,
@@ -1074,7 +1210,8 @@
             purchasePlaceDate,
             marketPrice,
             drankDate,
-            createdAt: editingWine ? editingWine.createdAt : Date.now()
+            createdAt: editingWine ? editingWine.createdAt : Date.now(),
+            updatedAt: Date.now()
         };
 
         if (editingId) {
@@ -1083,7 +1220,12 @@
             savedWines.unshift(newWine);
         }
 
-        saveWines();
+        try {
+            saveWines();
+        } catch (saveError) {
+            setSyncStatus(`ローカル保存に失敗しました: ${saveError.message}`, 'error');
+            return;
+        }
         await syncToSupabase();
         displayWines();
         resetForm();
@@ -1101,6 +1243,56 @@
 
     syncNowButton.addEventListener('click', async function() {
         await syncToSupabase();
+    });
+
+    migrateImagesButton.addEventListener('click', async function() {
+        if (!supabaseClient || !isSupabaseConfigured()) {
+            setSyncStatus('先にSupabaseの設定を保存してください。', 'error');
+            return;
+        }
+
+        const targets = savedWines.filter(wine => wine.imageUrl && wine.imageUrl.startsWith('data:'));
+        if (targets.length === 0) {
+            setSyncStatus('移行が必要な写真はありません。', 'success');
+            return;
+        }
+
+        let done = 0;
+        setSyncStatus(`写真を移行中... (0/${targets.length})`, 'idle');
+
+        for (const wine of targets) {
+            try {
+                const blob = await (await fetch(wine.imageUrl)).blob();
+                const path = `${wine.id}-${Date.now()}.jpg`;
+
+                const { error: uploadError } = await supabaseClient.storage
+                    .from(IMAGE_BUCKET)
+                    .upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+                if (uploadError) {
+                    throw uploadError;
+                }
+
+                const { data } = supabaseClient.storage.from(IMAGE_BUCKET).getPublicUrl(path);
+                wine.imageUrl = data.publicUrl;
+                wine.updatedAt = Date.now();
+                done += 1;
+                setSyncStatus(`写真を移行中... (${done}/${targets.length})`, 'idle');
+            } catch (migrateError) {
+                setSyncStatus(`移行中にエラーが発生しました: ${migrateError.message}`, 'error');
+                return;
+            }
+        }
+
+        try {
+            saveWines();
+        } catch (saveError) {
+            setSyncStatus(`ローカル保存に失敗しました: ${saveError.message}`, 'error');
+            return;
+        }
+
+        await syncToSupabase();
+        displayWines();
+        setSyncStatus(`${done}件の写真をクラウドに移行しました。`, 'success');
     });
 
     searchInput.addEventListener('input', displayWines);
@@ -1121,7 +1313,7 @@
 
         if (removeImageButton) {
             const targetId = removeImageButton.dataset.id;
-            savedWines = savedWines.map(wine => wine.id === targetId ? { ...wine, imageUrl: '' } : wine);
+            savedWines = savedWines.map(wine => wine.id === targetId ? { ...wine, imageUrl: '', updatedAt: Date.now() } : wine);
             saveWines();
             await syncToSupabase();
             displayWines();
@@ -1139,6 +1331,7 @@
             }
 
             savedWines = savedWines.filter(wine => wine.id !== targetId);
+            markDeleted(targetId);
             saveWines();
             await syncToSupabase();
             displayWines();
