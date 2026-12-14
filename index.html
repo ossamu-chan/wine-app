@@ -620,6 +620,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Mac専用の設定ファイル（GitHubには上げない）。無い環境では読み込みに失敗するだけで問題なし -->
+<script src="config.js"></script>
 <script>
     const storageKey = 'myWines';
     const wineForm = document.getElementById('wineForm');
@@ -900,17 +902,37 @@
         syncStatus.className = `sync-status ${state}`;
     }
 
+    function getFileSettings() {
+        const config = window.WINE_APP_CONFIG || {};
+        if (config.supabaseUrl && config.supabaseAnonKey) {
+            return { url: config.supabaseUrl.trim(), key: config.supabaseAnonKey.trim() };
+        }
+        return null;
+    }
+
     function getSupabaseSettings() {
+        let settings = { url: '', key: '' };
         const saved = localStorage.getItem('wineApp.supabaseSettings');
-        if (!saved) {
-            return { url: '', key: '' };
+        if (saved) {
+            try {
+                settings = JSON.parse(saved) || settings;
+            } catch (error) {
+                settings = { url: '', key: '' };
+            }
         }
 
-        try {
-            return JSON.parse(saved);
-        } catch (error) {
-            return { url: '', key: '' };
+        // ブラウザに設定が無い（消えた）ときは config.js の設定を使い、ブラウザにも保存し直す
+        const valid = settings.url && settings.key && settings.url.includes('supabase.co');
+        const fileSettings = getFileSettings();
+        if (!valid && fileSettings) {
+            try {
+                localStorage.setItem('wineApp.supabaseSettings', JSON.stringify(fileSettings));
+            } catch (error) {
+                // 保存できなくても config.js の値で動く
+            }
+            return fileSettings;
         }
+        return settings;
     }
 
     function saveSupabaseSettings() {
